@@ -192,6 +192,20 @@ local function FlyoutBarButton_OnEnter()
    pcall(ActionButton_SetTooltip)
 end
 
+-- Action bar events can arrive before PLAYER_ENTERING_WORLD.
+local function GetFlyoutScanner()
+   if FlyoutScanner then return FlyoutScanner end
+
+   local scanner = CreateFrame('GameTooltip', 'FlyoutScanner')
+   scanner:SetOwner(WorldFrame, 'ANCHOR_NONE')
+   scanner.nameText = scanner:CreateFontString()
+   scanner.rankText = scanner:CreateFontString()
+   scanner.manaText = scanner:CreateFontString()
+   scanner:AddFontStrings(scanner.nameText, scanner.rankText)
+   scanner:AddFontStrings(scanner.manaText, scanner:CreateFontString())
+   return scanner
+end
+
 local function UpdateBarButton(slot)
    -- The slot may no longer have a visible button (for example after paging).
    flyouts[slot] = nil
@@ -272,9 +286,10 @@ local function UpdateBarButton(slot)
             local action, type, texture, bag, bagSlot = GetFlyoutActionInfo(button.flyoutActions[1])
 
             if type == 0 then
-               FlyoutScanner:SetOwner(WorldFrame, 'ANCHOR_NONE')
-               FlyoutScanner:SetSpell(action, 'spell')
-               _, _, cost = string.find(FlyoutScanner.manaText:GetText() or '', '^(%d+)')
+               local scanner = GetFlyoutScanner()
+               scanner:SetOwner(WorldFrame, 'ANCHOR_NONE')
+               scanner:SetSpell(action, 'spell')
+               _, _, cost = string.find(scanner.manaText:GetText() or '', '^(%d+)')
             end
 
             flyouts[slot] = {
@@ -314,13 +329,7 @@ local function HandleEvent()
       end
       return
    elseif event == 'PLAYER_ENTERING_WORLD' then
-      local scanner = CreateFrame('GameTooltip', 'FlyoutScanner')
-      scanner:SetOwner(WorldFrame, 'ANCHOR_NONE')
-      scanner.nameText = scanner:CreateFontString()
-      scanner.rankText = scanner:CreateFontString()
-      scanner.manaText = scanner:CreateFontString()
-      scanner:AddFontStrings(scanner.nameText, scanner.rankText)
-      scanner:AddFontStrings(scanner.manaText, scanner:CreateFontString())
+      GetFlyoutScanner()
    elseif event == 'ACTIONBAR_SLOT_CHANGED' then
       -- Open menus still refer to the old assignment after a move or swap.
       Flyout_Hide()
